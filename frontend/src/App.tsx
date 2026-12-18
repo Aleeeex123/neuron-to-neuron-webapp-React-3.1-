@@ -1,10 +1,23 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import Home from './pages/Home';
+import Lab from './pages/Lab';
+import Login from './pages/Login';
+import NotFound from './pages/NotFound';
 import Simulator from './pages/Simulator';
-import s from './app.module.css';
 
 export default function App() {
   return (
-    <main className={s.page}>
-      <Simulator />
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/simulator" element={<Simulator />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/lab" element={<Lab />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }

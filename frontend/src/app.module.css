@@ -1,3 +1,32 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  background: #1d2b4f;
+  color: #fff;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.link {
+  color: #b8c7ee;
+  text-decoration: none;
+}
+
+.link:hover,
+.active {
+  color: #fff;
+  text-decoration: underline;
+}
+
 .page {
   max-width: 860px;
   margin: 0 auto;

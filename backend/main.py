@@ -1,0 +1,99 @@
+import secrets
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
+
+SECRET_KEY = "dev-secret-key-neuron-to-neuron-0123456789"  # только для учебного проекта (минимум 32 байта)
+ALGORITHM = "HS256"
+TOKEN_MINUTES = 60
+
+app = FastAPI(title="Neuron-to-neuron API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+",  # Vite может занять не 5173, а другой порт
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+bearer = HTTPBearer(auto_error=False)
+
+class SimParams(BaseModel):
+    amp: float = Field(ge=0, le=5)  # ток стимула, нА
+    dur: float = Field(ge=0.01, le=100)  # длительность стимула, мс
+    delay: float = Field(ge=0, le=500)  # задержка стимула, мс
+    weight: float = Field(ge=0, le=1000)  # вес синапса A -> B, нСм
+    syndelay: float = Field(ge=0, le=50)  # задержка синапса, мс
+    echo: float = Field(ge=0, le=1000)  # вес обратной связи B -> A, нСм
+    use: float = Field(ge=0, le=1)  # доля выброса U
+    trec: float = Field(ge=1, le=5000)  # время восстановления синапса, мс
+    tstop: float = Field(ge=1, le=3000)  # длительность расчёта, мс
+    celsius: float = Field(ge=0, le=40)  # температура, градусы Цельсия
+
+
+class Preset(BaseModel):
+    id: int
+    name: str
+    params: SimParams
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class User(BaseModel):
+    id: int
+    email: str
+    name: str
+
+BASE = dict(amp=0.6, dur=1, delay=5, weight=20, syndelay=1, echo=20, use=0.2, trec=200, tstop=150, celsius=6.3)
+PRESETS = [
+    Preset(id=1, name="Базовый прогон", params=SimParams(**BASE)),
+    Preset(id=2, name="Слабый стимул", params=SimParams(**{**BASE, "amp": 0.2})),
+    Preset(id=3, name="Слабый синапс", params=SimParams(**{**BASE, "weight": 3})),
+    Preset(id=4, name="Без обратной связи", params=SimParams(**{**BASE, "echo": 0})),
+]
+USERS = {"alexander@gmail.com": {"id": 1, "name": "Александр", "password": "12345678"}}
+
+def unauthorized(text: str) -> HTTPException:
+    return HTTPException(status_code=401, detail=text, headers={"WWW-Authenticate": "Bearer"})
+
+
+def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> User:
+    if creds is None:
+        raise unauthorized("Требуется авторизация")
+    try:
+        payload = jwt.decode(creds.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+    except jwt.PyJWTError:
+        raise unauthorized("Недействительный или истёкший токен")
+    for email, u in USERS.items():
+        if str(u["id"]) == payload.get("sub"):
+            return User(id=u["id"], email=email, name=u["name"])
+    raise unauthorized("Пользователь не найден")
+
+@app.get("/presets", response_model=list[Preset])
+def get_presets():
+    return PRESETS
+
+
+@app.post("/auth/login", response_model=LoginResponse)
+def login(data: LoginRequest):
+    user = USERS.get(data.email)
+    if user is None or not secrets.compare_digest(data.password.encode(), user["password"].encode()):
+        raise unauthorized("Неверный email или пароль")
+    exp = datetime.now(timezone.utc) + timedelta(minutes=TOKEN_MINUTES)
+    token = jwt.encode({"sub": str(user["id"]), "exp": exp}, SECRET_KEY, algorithm=ALGORITHM)
+    return LoginResponse(access_token=token)
+
+
+@app.get("/auth/me", response_model=User)
+def me(user: User = Depends(current_user)):
+    return user

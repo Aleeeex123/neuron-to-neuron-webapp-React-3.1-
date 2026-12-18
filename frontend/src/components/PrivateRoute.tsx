@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { useAuthStore } from '../store/useAuthStore';
 
 export default function PrivateRoute({ children }: { children: ReactNode }) {
-  const isAuthenticated = Boolean(localStorage.getItem('token'));
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const location = useLocation();
 
   if (!isAuthenticated) {

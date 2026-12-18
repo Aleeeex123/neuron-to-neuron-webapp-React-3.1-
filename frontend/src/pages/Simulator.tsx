@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import Trace from '../components/Trace';
 import { useFetch } from '../hooks/useFetch';
 import { useSimulation } from '../hooks/useSimulation';
+import { useAuthStore } from '../store/useAuthStore';
 import { useRunStore } from '../store/useRunStore';
 import { DEFAULTS, FIELDS } from '../simConfig';
 import type { Preset, SimParams, SimResult } from '../types';
@@ -24,6 +25,7 @@ export default function Simulator() {
   const [savedResult, setSavedResult] = useState<SimResult | null>(null);
   const { state, run } = useSimulation();
   const presets = useFetch<Preset[]>('/presets');
+  const isAuthenticated = useAuthStore((st) => st.isAuthenticated);
   const addRun = useRunStore((st) => st.addRun);
   const saved = state.status == 'success' && state.data === savedResult;
 
@@ -96,9 +98,11 @@ export default function Simulator() {
         <>
           <p>{summary(state.data)}</p>
           <Trace data={state.data} />
-          <button className={s.button} disabled={saved} onClick={() => handleSave(state.data)}>
-            {saved ? 'Сохранено' : 'Сохранить прогон'}
-          </button>
+          {isAuthenticated
+            ? <button className={s.button} disabled={saved} onClick={() => handleSave(state.data)}>
+                {saved ? 'Сохранено' : 'Сохранить прогон'}
+              </button>
+            : <p><Link to="/login" state={{ from: '/simulator' }}>Войдите</Link>, чтобы сохранять прогоны.</p>}
           {saved && <> <Link to="/lab">Открыть лабораторию</Link></>}
         </>
       )}

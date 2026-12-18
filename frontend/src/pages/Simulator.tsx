@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import Trace from '../components/Trace';
 import { useFetch } from '../hooks/useFetch';
 import { useSimulation } from '../hooks/useSimulation';
+import { useRunStore } from '../store/useRunStore';
 import { DEFAULTS, FIELDS } from '../simConfig';
 import type { Preset, SimParams, SimResult } from '../types';
 import s from '../app.module.css';
@@ -19,8 +21,11 @@ function summary(r: SimResult): string {
 export default function Simulator() {
   const [params, setParams] = useState<SimParams>(DEFAULTS);
   const [formError, setFormError] = useState('');
+  const [savedResult, setSavedResult] = useState<SimResult | null>(null);
   const { state, run } = useSimulation();
   const presets = useFetch<Preset[]>('/presets');
+  const addRun = useRunStore((st) => st.addRun);
+  const saved = state.status == 'success' && state.data === savedResult;
 
   useEffect(() => run(DEFAULTS), [run]);
 
@@ -43,6 +48,11 @@ export default function Simulator() {
     }
     setFormError('');
     run(params);
+  };
+
+  const handleSave = (r: SimResult) => {
+    addRun({ id: Date.now(), params: r.params, spikesA: r.spikesA.length, spikesB: r.spikesB.length, delayAB: delayAB(r) });
+    setSavedResult(r);
   };
 
   return (
@@ -86,6 +96,10 @@ export default function Simulator() {
         <>
           <p>{summary(state.data)}</p>
           <Trace data={state.data} />
+          <button className={s.button} disabled={saved} onClick={() => handleSave(state.data)}>
+            {saved ? 'Сохранено' : 'Сохранить прогон'}
+          </button>
+          {saved && <> <Link to="/lab">Открыть лабораторию</Link></>}
         </>
       )}
     </>

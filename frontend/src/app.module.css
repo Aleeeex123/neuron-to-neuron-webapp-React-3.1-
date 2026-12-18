@@ -93,3 +93,26 @@
 .error {
   color: #b00020;
 }
+
+.list {
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #dde;
+}
+
+.table {
+  border-collapse: collapse;
+}
+
+.table td {
+  padding: 4px 16px 4px 0;
+  border-bottom: 1px solid #dde;
+}

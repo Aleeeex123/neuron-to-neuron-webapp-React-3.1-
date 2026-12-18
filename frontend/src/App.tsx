@@ -4,6 +4,7 @@ import Home from './pages/Home';
 import Lab from './pages/Lab';
 import Login from './pages/Login';
 import NotFound from './pages/NotFound';
+import RunDetail from './pages/RunDetail';
 import Simulator from './pages/Simulator';
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
           <Route path="/simulator" element={<Simulator />} />
           <Route path="/login" element={<Login />} />
           <Route path="/lab" element={<Lab />} />
+          <Route path="/runs/:id" element={<RunDetail />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

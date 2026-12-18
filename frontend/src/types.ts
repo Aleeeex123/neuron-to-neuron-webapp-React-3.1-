@@ -41,6 +41,15 @@ export interface LoginResponse {
   token_type: string;
 }
 
+// Сохранённый прогон
+export interface Run {
+  id: number;
+  params: SimParams;
+  spikesA: number;
+  spikesB: number;
+  delayAB: number | null; // задержка первого спайка B после первого спайка A, мс
+}
+
 // Состояние любого асинхронного действия: idle / loading / error / data
 export type AsyncState<T> =
   | { status: 'idle' }

@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
+import PrivateRoute from './components/PrivateRoute';
 import Home from './pages/Home';
 import Lab from './pages/Lab';
 import Login from './pages/Login';
@@ -15,8 +16,8 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/simulator" element={<Simulator />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/lab" element={<Lab />} />
-          <Route path="/runs/:id" element={<RunDetail />} />
+          <Route path="/lab" element={<PrivateRoute><Lab /></PrivateRoute>} />
+          <Route path="/runs/:id" element={<PrivateRoute><RunDetail /></PrivateRoute>} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 import Trace from '../components/Trace';
+import { useFetch } from '../hooks/useFetch';
 import { useSimulation } from '../hooks/useSimulation';
 import { DEFAULTS, FIELDS } from '../simConfig';
-import type { SimParams, SimResult } from '../types';
+import type { Preset, SimParams, SimResult } from '../types';
 import s from '../app.module.css';
 
 // Задержка первого спайка B после первого спайка A (null, если одного из них нет)
@@ -19,8 +20,19 @@ export default function Simulator() {
   const [params, setParams] = useState<SimParams>(DEFAULTS);
   const [formError, setFormError] = useState('');
   const { state, run } = useSimulation();
+  const presets = useFetch<Preset[]>('/presets');
 
   useEffect(() => run(DEFAULTS), [run]);
+
+  const handlePreset = (e: ChangeEvent<HTMLSelectElement>) => {
+    if (presets.status != 'success') return;
+    const preset = presets.data.find((p) => p.id === Number(e.target.value));
+    if (preset) {
+      setParams(preset.params);
+      setFormError('');
+      run(preset.params);
+    }
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -36,6 +48,19 @@ export default function Simulator() {
   return (
     <>
       <h1>Симулятор</h1>
+      <div className={s.form}>
+        {presets.status == 'loading' && <p>Загрузка наборов параметров…</p>}
+        {presets.status == 'error' && <p className={s.error}>Наборы параметров недоступны: {presets.message}</p>}
+        {presets.status == 'success' && (
+          <label className={s.field}>
+            Готовый набор параметров
+            <select defaultValue="" onChange={handlePreset}>
+              <option value="" disabled>Выберите набор…</option>
+              {presets.data.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
       <form className={s.form} onSubmit={handleSubmit} noValidate>
         {FIELDS.map((f) => (
           <label key={f.name} className={s.field}>

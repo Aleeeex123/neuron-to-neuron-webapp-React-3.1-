@@ -47,7 +47,8 @@
   font-size: 14px;
 }
 
-.field input {
+.field input,
+.field select {
   padding: 6px 8px;
   border: 1px solid #aab;
   border-radius: 4px;

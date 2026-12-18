@@ -22,6 +22,26 @@ export interface SimResult {
   spikesB: number[]; // времена спайков B, мс
 }
 
+export interface Preset {
+  id: number;
+  name: string;
+  params: SimParams;
+}
+
+// Профиль пользователя, ответ GET /auth/me
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+}
+
+// Ответ POST /auth/login
+export interface LoginResponse {
+  access_token: string;
+  token_type: string;
+}
+
+// Состояние любого асинхронного действия: idle / loading / error / data
 export type AsyncState<T> =
   | { status: 'idle' }
   | { status: 'loading' }

@@ -1,0 +1,65 @@
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.field input {
+  padding: 6px 8px;
+  border: 1px solid #aab;
+  border-radius: 4px;
+  font-size: 15px;
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+}
+
+.button {
+  padding: 6px 14px;
+  border: 1px solid #1d2b4f;
+  border-radius: 4px;
+  background: #fff;
+  color: #1d2b4f;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: #e8edfb;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  max-width: 800px;
+  height: auto;
+  margin: 12px 0;
+  border: 1px solid #ccd;
+  background: #fff;
+}
+
+.error {
+  color: #b00020;
+}

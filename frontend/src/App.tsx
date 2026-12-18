@@ -1,3 +1,10 @@
+import Simulator from './pages/Simulator';
+import s from './app.module.css';
+
 export default function App() {
-  return <h1>Neuron-to-neuron communication</h1>;
+  return (
+    <main className={s.page}>
+      <Simulator />
+    </main>
+  );
 }

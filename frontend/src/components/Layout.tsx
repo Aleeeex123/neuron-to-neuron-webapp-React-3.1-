@@ -24,7 +24,7 @@ export default function Layout() {
           <NavLink to="/lab" className={linkClass}>Лаборатория</NavLink>
           {isAuthenticated
             ? <button className={s.button} onClick={handleLogout}>Выйти</button>
-            : <NavLink to="/login" className={linkClass}>Вход</NavLink>}
+            : <NavLink to="/login" className={linkClass}>Аккаунт</NavLink>}
         </nav>
       </header>
       <main className={s.page}>

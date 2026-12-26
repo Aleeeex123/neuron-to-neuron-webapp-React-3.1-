@@ -42,6 +42,12 @@ export interface LoginResponse {
 }
 
 // Сохранённый прогон
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
+}
+
 export interface Run {
   id: number;
   params: SimParams;

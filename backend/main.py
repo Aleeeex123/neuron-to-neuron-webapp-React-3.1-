@@ -1,11 +1,13 @@
+import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import Annotated
 
 import jwt
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 SECRET_KEY = "dev-secret-key-neuron-to-neuron-0123456789"  # только для учебного проекта (минимум 32 байта)
 ALGORITHM = "HS256"
@@ -39,9 +41,18 @@ class Preset(BaseModel):
     params: SimParams
 
 
+Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True)]  # email без регистра и пробелов
+
+
 class LoginRequest(BaseModel):
-    email: str
+    email: Email
     password: str
+
+
+class RegisterRequest(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=50)]
+    email: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^\S+@\S+\.\S+$")]
+    password: str = Field(min_length=6, max_length=100)
 
 
 class LoginResponse(BaseModel):
@@ -61,7 +72,23 @@ PRESETS = [
     Preset(id=3, name="Слабый синапс", params=SimParams(**{**BASE, "weight": 3})),
     Preset(id=4, name="Без обратной связи", params=SimParams(**{**BASE, "echo": 0})),
 ]
-USERS = {"alexander@gmail.com": {"id": 1, "name": "Александр", "password": "12345678"}}
+
+
+def hash_password(password: str, salt: bytes) -> str:
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 100_000).hex()
+
+
+def new_user(user_id: int, name: str, password: str) -> dict:
+    salt = secrets.token_bytes(16)
+    return {"id": user_id, "name": name, "salt": salt, "hash": hash_password(password, salt)}
+
+
+USERS = {"student@example.com": new_user(1, "Студент", "password123")}
+
+def create_token(user_id: int) -> str:
+    exp = datetime.now(timezone.utc) + timedelta(minutes=TOKEN_MINUTES)
+    return jwt.encode({"sub": str(user_id), "exp": exp}, SECRET_KEY, algorithm=ALGORITHM)
+
 
 def unauthorized(text: str) -> HTTPException:
     return HTTPException(status_code=401, detail=text, headers={"WWW-Authenticate": "Bearer"})
@@ -84,14 +111,21 @@ def get_presets():
     return PRESETS
 
 
+@app.post("/auth/register", response_model=LoginResponse, status_code=201)
+def register(data: RegisterRequest):
+    if data.email in USERS:
+        raise HTTPException(status_code=409, detail="Пользователь с таким email уже существует")
+    user_id = max(u["id"] for u in USERS.values()) + 1
+    USERS[data.email] = new_user(user_id, data.name, data.password)
+    return LoginResponse(access_token=create_token(user_id))
+
+
 @app.post("/auth/login", response_model=LoginResponse)
 def login(data: LoginRequest):
     user = USERS.get(data.email)
-    if user is None or not secrets.compare_digest(data.password.encode(), user["password"].encode()):
+    if user is None or not secrets.compare_digest(hash_password(data.password, user["salt"]), user["hash"]):
         raise unauthorized("Неверный email или пароль")
-    exp = datetime.now(timezone.utc) + timedelta(minutes=TOKEN_MINUTES)
-    token = jwt.encode({"sub": str(user["id"]), "exp": exp}, SECRET_KEY, algorithm=ALGORITHM)
-    return LoginResponse(access_token=token)
+    return LoginResponse(access_token=create_token(user["id"]))
 
 
 @app.get("/auth/me", response_model=User)
